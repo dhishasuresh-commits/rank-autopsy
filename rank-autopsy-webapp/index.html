@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Rank Autopsy — Citation Source Trace</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap');
+  :root{
+    --bg:#F2F4F1;
+    --grid:#E4E8E0;
+    --surface:#FFFFFF;
+    --border:#D8DBD3;
+    --ink:#1B2320;
+    --ink-dim:#5B665F;
+    --teal:#2F6F5E;
+    --teal-bg:#E3EEE9;
+    --amber:#C97A2E;
+    --amber-bg:#F6EADA;
+    --brick:#B4453A;
+    --brick-bg:#F5E2DF;
+    --violet:#5B4E96;
+    --violet-bg:#EAE7F3;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      linear-gradient(var(--grid) 1px, transparent 1px) 0 0/100% 28px,
+      linear-gradient(90deg, var(--grid) 1px, transparent 1px) 0 0/28px 100%,
+      var(--bg);
+    color:var(--ink); font-family:'Inter', sans-serif; line-height:1.5;
+  }
+  .wrap{max-width:880px; margin:0 auto; padding:56px 24px 96px;}
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--violet); margin:0 0 14px; display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow::before{content:''; width:8px; height:8px; border-radius:50%; background:var(--violet); display:inline-block;}
+  h1{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:36px;
+    line-height:1.15; margin:0 0 12px; letter-spacing:-.01em;
+  }
+  .sub{color:var(--ink-dim); font-size:16px; max-width:60ch; margin:0 0 16px;}
+  .caveat{
+    font-size:13px; color:var(--ink-dim); background:var(--surface); border:1px solid var(--border);
+    border-left:3px solid var(--violet); border-radius:0 8px 8px 0; padding:12px 16px; margin:0 0 36px;
+  }
+  .panel{
+    background:var(--surface); border:1px solid var(--border); border-radius:10px;
+    padding:28px; margin-bottom:28px;
+  }
+  .panel h2{
+    font-family:'Space Grotesk', sans-serif; font-size:16px; font-weight:700;
+    margin:0 0 18px; display:flex; align-items:center; gap:10px;
+  }
+  .panel h2 .tag{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; font-weight:400;
+    color:var(--ink-dim); border:1px solid var(--border); border-radius:4px; padding:2px 6px;
+  }
+  label{
+    display:block; font-size:12px; font-weight:600; color:var(--ink-dim);
+    text-transform:uppercase; letter-spacing:.06em; margin:0 0 6px;
+  }
+  .field{margin-bottom:18px;}
+  input[type=text], select{
+    width:100%; font-family:'Inter', sans-serif; font-size:14px; color:var(--ink);
+    background:#FCFCFB; border:1px solid var(--border); border-radius:7px; padding:10px 12px;
+  }
+  input[type=text]:focus, select:focus{outline:none; border-color:var(--violet);}
+  .row2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .hint{font-size:12px; color:var(--ink-dim); margin-top:-8px; margin-bottom:18px;}
+  button.primary{
+    font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:14px;
+    background:var(--ink); color:#F2F4F1; border:none; border-radius:7px;
+    padding:12px 22px; cursor:pointer;
+  }
+  button.primary:hover{background:#000;}
+  button.primary:disabled{opacity:.5; cursor:progress;}
+  .status{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-dim); margin-left:12px;}
+  .err{color:var(--brick); font-size:13px; margin-top:10px;}
+  .badge{
+    display:inline-block; font-family:'IBM Plex Mono', monospace; font-size:12px;
+    padding:3px 10px; border-radius:20px; font-weight:500;
+  }
+  .badge.high{background:var(--teal-bg); color:var(--teal);}
+  .badge.medium{background:var(--amber-bg); color:var(--amber);}
+  .badge.low{background:var(--brick-bg); color:var(--brick);}
+  .summary{font-size:15px; margin:14px 0 24px; max-width:68ch;}
+  .catGrid{display:grid; gap:14px;}
+  .catCard{border:1px solid var(--border); border-radius:9px; padding:16px 18px;}
+  .catHead{display:flex; align-items:center; gap:10px; margin-bottom:10px;}
+  .catIcon{
+    width:26px; height:26px; border-radius:6px; display:flex; align-items:center; justify-content:center;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; font-weight:600; flex-shrink:0;
+  }
+  .catName{font-family:'Space Grotesk', sans-serif; font-weight:700; font-size:14px;}
+  .catCount{font-family:'IBM Plex Mono', monospace; font-size:11px; color:var(--ink-dim); margin-left:auto;}
+  .srcItem{padding:8px 0; border-top:1px solid var(--grid); font-size:13.5px;}
+  .srcItem:first-child{border-top:none;}
+  .srcTitle{font-weight:600;}
+  .srcTitle a{color:var(--ink); text-decoration:none; border-bottom:1px solid var(--border);}
+  .srcTitle a:hover{border-color:var(--ink);}
+  .srcNote{color:var(--ink-dim); font-size:12.5px; margin-top:2px;}
+  .drivers{list-style:none; margin:24px 0 0; padding:0;}
+  .drivers li{
+    display:flex; gap:10px; padding:10px 0; border-top:1px solid var(--border); font-size:14px;
+  }
+  .drivers li:first-child{border-top:none;}
+  .driverNum{
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--violet);
+    background:var(--violet-bg); border-radius:4px; width:22px; height:22px;
+    display:flex; align-items:center; justify-content:center; flex-shrink:0;
+  }
+  .verify{font-size:12px; color:var(--ink-dim); margin-top:20px; border-top:1px solid var(--border); padding-top:14px;}
+  .spinner{width:12px; height:12px; border:2px solid var(--border); border-top-color:var(--violet); border-radius:50%; display:inline-block; animation:spin .7s linear infinite; vertical-align:-1px; margin-right:6px;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  @media (max-width:640px){ .row2{grid-template-columns:1fr;} h1{font-size:28px;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <p class="eyebrow">Rank autopsy</p>
+  <h1>Why did this page get cited — not just ranked?</h1>
+  <p class="sub">Give it the query and the page that surfaced for it. It searches the live web to map the corroborating content around that topic — articles, long-form video, short-form video, forums, reviews — and builds a theory of what likely earned the citation.</p>
+  <div class="caveat">This can't see inside ChatGPT's, Perplexity's, or Google's actual retrieval systems — nobody outside those companies can. It reconstructs the public citation graph from live search and reasons about what's corroborating the page, which is the same evidence a human analyst would work from.</div>
+
+  <div class="panel">
+    <h2>Case inputs <span class="tag">step 1</span></h2>
+    <div class="row2">
+      <div class="field">
+        <label for="query">Query or topic it ranked for</label>
+        <input type="text" id="query" placeholder="e.g. best noise cancelling headphones 2026" />
+      </div>
+      <div class="field">
+        <label for="engine">Where you saw it surfaced</label>
+        <select id="engine">
+          <option value="not sure">Not sure / general web search</option>
+          <option value="ChatGPT">ChatGPT</option>
+          <option value="Perplexity">Perplexity</option>
+          <option value="Google AI Overview">Google AI Overview</option>
+          <option value="Gemini">Gemini</option>
+          <option value="Claude">Claude</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <label for="target">The page, brand, or product that got cited (URL or name)</label>
+      <input type="text" id="target" placeholder="e.g. northwindaudio.com/anc-headphones or 'Northwind ANC-500'" />
+    </div>
+    <div class="field">
+      <label for="accessCode">Access code (optional — only if the site owner gave you one)</label>
+      <input type="text" id="accessCode" placeholder="leave blank if you don't have one" />
+    </div>
+    <button class="primary" id="runBtn">Run autopsy</button>
+    <span class="status" id="runStatus"></span>
+    <div class="err" id="runErr"></div>
+  </div>
+
+  <div class="panel" id="resultsPanel" style="display:none;">
+    <h2>Findings <span class="tag">step 2</span></h2>
+    <div>
+      <span class="badge" id="corrobBadge">—</span>
+    </div>
+    <p class="summary" id="summaryText"></p>
+    <div class="catGrid" id="catGrid"></div>
+    <h2 style="margin-top:28px;">Likely ranking drivers</h2>
+    <ul class="drivers" id="driversList"></ul>
+    <p class="verify">Links come from live search results. Verify anything you plan to act on — search grounding reduces but doesn't eliminate the chance of an inaccurate title or URL.</p>
+  </div>
+</div>
+<script>
+const CATEGORY_META = {
+  long_form_article:  {label:"Long-form articles", icon:"A", fill:"var(--teal-bg)", color:"var(--teal)"},
+  long_form_video:     {label:"Long-form video", icon:"V", fill:"var(--violet-bg)", color:"var(--violet)"},
+  short_form_video:    {label:"Short-form video", icon:"S", fill:"var(--amber-bg)", color:"var(--amber)"},
+  forum_community:     {label:"Forums & communities", icon:"F", fill:"var(--brick-bg)", color:"var(--brick)"},
+  review_comparison:   {label:"Reviews & comparisons", icon:"R", fill:"var(--teal-bg)", color:"var(--teal)"},
+  press_mention:       {label:"Press & news mentions", icon:"P", fill:"var(--violet-bg)", color:"var(--violet)"},
+  other:               {label:"Other mentions", icon:"O", fill:"var(--grid)", color:"var(--ink-dim)"}
+};
+
+function extractJson(raw){
+  let s = raw.trim();
+  s = s.replace(/^```json\s*/i, "").replace(/^```\s*/, "").replace(/```\s*$/, "").trim();
+  try{ return JSON.parse(s); }catch(e){}
+  const start = s.indexOf('{');
+  const end = s.lastIndexOf('}');
+  if (start !== -1 && end !== -1 && end > start){
+    return JSON.parse(s.slice(start, end + 1));
+  }
+  throw new Error("Model response was not valid JSON");
+}
+
+async function callBackend(query, target, engine, accessCode){
+  const response = await fetch('/api/analyze', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ query, target, engine, accessCode })
+  });
+  const data = await response.json();
+  if (!response.ok){
+    throw new Error(data.error || `Request failed (${response.status})`);
+  }
+  const textBlocks = (data.content || []).filter(b => b.type === "text" && b.text && b.text.trim());
+  if (textBlocks.length === 0){
+    throw new Error("No text response returned — the model may have hit a search error. Try again.");
+  }
+  return textBlocks[textBlocks.length - 1].text.trim();
+}
+
+document.getElementById('runBtn').addEventListener('click', async () => {
+  const query = document.getElementById('query').value.trim();
+  const target = document.getElementById('target').value.trim();
+  const engine = document.getElementById('engine').value;
+  const accessCode = document.getElementById('accessCode').value.trim();
+  const errEl = document.getElementById('runErr');
+  const statusEl = document.getElementById('runStatus');
+  errEl.textContent = "";
+  document.getElementById('resultsPanel').style.display = 'none';
+
+  if(!query || !target){
+    errEl.textContent = "Fill in both the query and the page/brand that got cited.";
+    return;
+  }
+
+  const btn = document.getElementById('runBtn');
+  btn.disabled = true;
+  statusEl.innerHTML = '<span class="spinner"></span>searching the live web…';
+
+  try{
+    const raw = await callBackend(query, target, engine, accessCode);
+    const parsed = extractJson(raw);
+    renderResults(parsed);
+    document.getElementById('resultsPanel').style.display = 'block';
+    statusEl.textContent = "done";
+  }catch(e){
+    errEl.textContent = "Couldn't complete the trace: " + e.message;
+    statusEl.textContent = "";
+    console.error(e);
+  }finally{
+    btn.disabled = false;
+  }
+});
+
+function renderResults(parsed){
+  const badge = document.getElementById('corrobBadge');
+  const level = (parsed.corroboration_level || "low").toLowerCase();
+  badge.className = 'badge ' + (["low","medium","high"].includes(level) ? level : "low");
+  badge.textContent = level + " corroboration";
+  document.getElementById('summaryText').textContent = parsed.summary || "";
+
+  const grouped = {};
+  (parsed.sources || []).forEach(s => {
+    const key = CATEGORY_META[s.type] ? s.type : "other";
+    if(!grouped[key]) grouped[key] = [];
+    grouped[key].push(s);
+  });
+
+  const catGrid = document.getElementById('catGrid');
+  catGrid.innerHTML = "";
+  if (Object.keys(grouped).length === 0){
+    catGrid.innerHTML = '<p class="hint" style="margin:0;">No corroborating sources were found across the searched formats.</p>';
+  }
+  Object.keys(grouped).forEach(key => {
+    const meta = CATEGORY_META[key];
+    const items = grouped[key];
+    const card = document.createElement('div');
+    card.className = 'catCard';
+    const itemsHtml = items.map(s => `
+      <div class="srcItem">
+        <div class="srcTitle">${s.url ? `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener">${escapeHtml(s.title || s.url)}</a>` : escapeHtml(s.title || "Untitled source")}</div>
+        <div class="srcNote">${escapeHtml(s.note || "")}</div>
+      </div>
+    `).join("");
+    card.innerHTML = `
+      <div class="catHead">
+        <span class="catIcon" style="background:${meta.fill}; color:${meta.color};">${meta.icon}</span>
+        <span class="catName">${meta.label}</span>
+        <span class="catCount">${items.length}</span>
+      </div>
+      ${itemsHtml}
+    `;
+    catGrid.appendChild(card);
+  });
+
+  const driversList = document.getElementById('driversList');
+  driversList.innerHTML = "";
+  (parsed.drivers || []).forEach((d, i) => {
+    const li = document.createElement('li');
+    li.innerHTML = `<span class="driverNum">${i+1}</span><span>${escapeHtml(d)}</span>`;
+    driversList.appendChild(li);
+  });
+}
+
+function escapeHtml(str){
+  const div = document.createElement('div');
+  div.textContent = str == null ? "" : String(str);
+  return div.innerHTML;
+}
+</script>
+</body>
+</html>
